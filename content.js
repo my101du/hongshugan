@@ -7,6 +7,7 @@ class XiaohongshuLayoutOptimizer {
         this.loadedPostIds = new Set();
         this.totalPostsCount = 0;
         this.isInitialized = false;
+        this.postElementMap = new Map(); // 保存帖子元素引用
         
         // 立即初始化
         this.init();
@@ -37,14 +38,11 @@ class XiaohongshuLayoutOptimizer {
 
     createLayout() {
         console.log('[红薯干] 创建布局');
-
         // 移除现有布局
         const existing = document.querySelector('#xhs-layout-optimizer');
         if (existing) existing.remove();
-
         // 添加样式
         this.injectStyles();
-
         // 创建主容器
         const mainContainer = document.createElement('div');
         mainContainer.id = 'xhs-layout-optimizer';
@@ -61,23 +59,11 @@ class XiaohongshuLayoutOptimizer {
             padding: 8px !important;
             box-sizing: border-box !important;
         `;
-
-        // 左侧面板 (1/3)
+        
+        // 左侧面板 (帖子列表)
         const leftPane = document.createElement('div');
         leftPane.id = 'xhs-left-pane';
         leftPane.style.cssText = `
-            width: 33.333% !important;
-            height: 100% !important;
-            background: white !important;
-            border-radius: 4px !important;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-            overflow: hidden !important;
-        `;
-
-        // 右侧面板 (2/3)
-        const rightPane = document.createElement('div');
-        rightPane.id = 'xhs-right-pane';
-        rightPane.style.cssText = `
             width: 66.666% !important;
             height: 100% !important;
             background: white !important;
@@ -85,24 +71,24 @@ class XiaohongshuLayoutOptimizer {
             box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
             overflow: hidden !important;
         `;
-
-        // 左侧内容
-        leftPane.innerHTML = `
-            <div style="height: 44px; background: #0078d4; color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-weight: bold;">
-                <span>📱 红薯干原版</span>
-                <button onclick="window.location.reload()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer;">刷新</button>
-            </div>
-            <div id="xhs-original-content" style="height: calc(100% - 44px); overflow: auto;">
-                <iframe src="${window.location.href}" style="width: 100%; height: 100%; border: none;"></iframe>
-            </div>
+        // 右侧面板 (原版视图)
+        const rightPane = document.createElement('div');
+        rightPane.id = 'xhs-right-pane';
+        rightPane.style.cssText = `
+            width: 33.333% !important;
+            height: 100% !important;
+            background: white !important;
+            border-radius: 4px !important;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
+            overflow: hidden !important;
+            position: relative;
         `;
 
-        // 右侧内容
-        rightPane.innerHTML = `
+        // 左侧内容 (帖子列表)
+        leftPane.innerHTML = `
             <div style="height: 44px; background: #0078d4; color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-weight: bold;">
                 <span>📋 帖子列表 (${this.totalPostsCount})</span>
                 <div>
-                    <button id="xhs-toggle-left-btn" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; margin-right: 5px;">隐藏原版</button>
                     <button id="xhs-load-more-btn" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; margin-right: 5px;">加载更多</button>
                     <button onclick="window.XHSLayoutOptimizer.refreshPostList()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer;">刷新</button>
                 </div>
@@ -114,15 +100,24 @@ class XiaohongshuLayoutOptimizer {
                 </div>
             </div>
         `;
+        // 右侧内容 (原版视图)
+        rightPane.innerHTML = `
+            <div style="height: 44px; background: #0078d4; color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-weight: bold;">
+                <span>📱 红薯干原版</span>
+                <button onclick="window.location.reload()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer;">刷新</button>
+            </div>
+            <div id="xhs-original-content" style="height: calc(100% - 44px); overflow: auto;">
+                <iframe src="${window.location.href}" style="width: 100%; height: 100%; border: none;"></iframe>
+            </div>
+        `;
 
         // 添加到页面
         mainContainer.appendChild(leftPane);
         mainContainer.appendChild(rightPane);
         document.body.prepend(mainContainer);
-
+        
         // 绑定按钮事件
         this.bindEvents();
-
         this.isInitialized = true;
         console.log('[红薯干] 布局创建完成');
     }
@@ -160,16 +155,7 @@ class XiaohongshuLayoutOptimizer {
     }
 
     bindEvents() {
-        // 绑定隐藏/显示左侧面板按钮
-        const toggleBtn = document.getElementById('xhs-toggle-left-btn');
-        if (toggleBtn) {
-            toggleBtn.addEventListener('click', () => {
-                console.log('[小红书优化器] 切换左侧面板显示');
-                this.toggleLeftPane();
-            });
-        }
-        
-        // 绑定加载更多按钮
+        // 只绑定加载更多和刷新按钮
         const loadMoreBtn = document.getElementById('xhs-load-more-btn');
         if (loadMoreBtn) {
             loadMoreBtn.addEventListener('click', () => {
@@ -335,6 +321,17 @@ class XiaohongshuLayoutOptimizer {
 
         console.log(`[小红书优化器] 去重后帖子数量: ${uniquePosts.length}`);
 
+        // 存储帖子key和元素的映射
+        for (const post of uniquePosts) {
+            const uniqueKey = this.getPostUniqueKey(post);
+            if (!this.postElementMap.has(uniqueKey)) {
+                this.postElementMap.set(uniqueKey, {
+                    element: post,
+                    offsetTop: post.offsetTop
+                });
+            }
+        }
+
         // 获取当前DOM中已存在的帖子唯一标识集合
         const existingKeys = new Set();
         container.querySelectorAll('.xhs-post-item').forEach(item => {
@@ -398,7 +395,7 @@ class XiaohongshuLayoutOptimizer {
                 postItem.classList.add('selected');
 
                 console.log(`[小红书优化器] 点击帖子: ${title}`);
-                this.clickOriginalPost(post);
+                this.clickOriginalPost(uniqueKey); // 传递key而不是post对象
             });
 
             container.appendChild(postItem);
@@ -509,35 +506,82 @@ class XiaohongshuLayoutOptimizer {
         return '匿名用户';
     }
 
-    clickOriginalPost(post) {
-        console.log('[小红书优化器] 尝试点击原始帖子');
-        
+    async clickOriginalPost(postKey) {
+        console.log('[小红书优化器] 尝试点击原始帖子, Key:', postKey);
+        const overlay = document.getElementById('xhs-iframe-overlay');
+        if (overlay) overlay.style.display = 'none';
         try {
-            // 查找可点击的元素 - 优先查找cover类元素
-            const coverElements = post.querySelectorAll('[class*="cover"]');
-            console.log(`[小红书优化器] 找到 ${coverElements.length} 个cover元素`);
-            
-            // 策略1：优先点击cover元素
-            if (coverElements.length > 0) {
-                const coverElement = coverElements[0];
-                console.log('[小红书优化器] 点击cover元素:', coverElement.className);
-                coverElement.click();
-                return;
+            const iframe = document.querySelector('#xhs-original-content iframe');
+            if (!iframe) return;
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!iframeDoc) return;
+            // 关闭弹窗
+            const closeSelectors = [
+                '.close', '.modal-close', '.dialog-close', '[aria-label="关闭"]', '[class*="close"]', '[data-testid*="close"]', '[data-v-][style*="close"]'
+            ];
+            let popupWasClosed = false;
+            iframeDoc.querySelectorAll(closeSelectors.join(', ')).forEach(btn => {
+                if (btn.offsetParent !== null) {
+                    btn.click();
+                    popupWasClosed = true;
+                }
+            });
+            if (popupWasClosed) {
+                await this.sleep(200);
             }
-            
-            // 策略2：查找其他可点击元素
-            const clickTargets = [
-                post.querySelector('a[href]'),
-                post.querySelector('img'),
-                post
-            ].filter(Boolean);
-            
-            for (const target of clickTargets) {
-                if (target) {
-                    console.log('[小红书优化器] 点击目标:', target.tagName, target.className || '');
-                    target.click();
+            // 获取帖子定位信息
+            let postInfo = this.postElementMap.get(postKey);
+            let targetPost = postInfo?.element;
+            let offsetTop = postInfo?.offsetTop;
+            let found = false;
+            let retry = 0;
+            // 尝试最多5次定位
+            while (retry < 5) {
+                if (targetPost && iframeDoc.body.contains(targetPost)) {
+                    found = true;
                     break;
                 }
+                // 如果找不到，尝试通过唯一标识重新查找
+                targetPost = null;
+                const candidates = Array.from(iframeDoc.querySelectorAll('article, .note-item, .feed-note-item, .note-card, .explore-note, .feed-item, .card-container'));
+                for (const p of candidates) {
+                    const key = this.getPostUniqueKey(p);
+                    if (key === postKey) {
+                        targetPost = p;
+                        // 更新 element 引用
+                        this.postElementMap.set(postKey, { element: p, offsetTop: p.offsetTop });
+                        offsetTop = p.offsetTop;
+                        found = true;
+                        break;
+                    }
+                }
+                if (found) break;
+                // 如果还是找不到，尝试滚动到 offsetTop
+                if (typeof offsetTop === 'number') {
+                    iframeDoc.documentElement.scrollTop = offsetTop;
+                    iframeDoc.body.scrollTop = offsetTop;
+                    await this.sleep(600);
+                } else {
+                    // fallback: 滚动到顶部
+                    iframeDoc.documentElement.scrollTop = 0;
+                    iframeDoc.body.scrollTop = 0;
+                    await this.sleep(600);
+                }
+                retry++;
+            }
+            if (targetPost && iframeDoc.body.contains(targetPost)) {
+                targetPost.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                await this.sleep(400);
+                const clickTarget =
+                    targetPost.querySelector('[class*="cover"]') ||
+                    targetPost.querySelector('a[href]') ||
+                    targetPost.querySelector('img') ||
+                    targetPost;
+                const evt = new MouseEvent('click', { bubbles: true, cancelable: true, view: iframe.contentWindow });
+                clickTarget.dispatchEvent(evt);
+                console.log('[小红书优化器] 在iframe中合成点击:', clickTarget.tagName, clickTarget.className);
+            } else {
+                console.log('[小红书优化器] 依然无法定位目标帖子，请尝试手动滚动右侧原版区域到对应页后再点击。');
             }
         } catch (error) {
             console.log('[小红书优化器] 点击失败:', error.message);
@@ -588,6 +632,7 @@ class XiaohongshuLayoutOptimizer {
         // 重置数据 - 使用新的唯一标识符系统
         this.loadedPostIds.clear();
         this.totalPostsCount = 0;
+        this.postElementMap.clear(); // 清空帖子元素映射
         
         // 清空容器
         const container = document.getElementById('xhs-posts-list');
@@ -671,83 +716,14 @@ class XiaohongshuLayoutOptimizer {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
 
-    // 切换左侧面板的显示/隐藏
-    toggleLeftPane() {
-        const leftPane = document.getElementById('xhs-left-pane');
-        const rightPane = document.getElementById('xhs-right-pane');
-        const toggleBtn = document.getElementById('xhs-toggle-left-btn');
-        const mainContainer = document.getElementById('xhs-layout-optimizer');
-        
-        if (!leftPane || !rightPane || !toggleBtn) {
-            console.warn('[小红书优化器] 未找到必要的面板元素');
-            return;
-        }
-        
-        const isHidden = leftPane.style.display === 'none';
-        
-        if (isHidden) {
-            // 显示左侧面板 - 恢复双栏布局
-            console.log('[小红书优化器] 显示左侧面板');
-            
-            // 恢复flexbox布局
-            mainContainer.style.display = 'flex';
-            leftPane.style.display = 'block';
-            leftPane.style.width = '33.333%';
-            rightPane.style.width = '66.666%';
-            
-            toggleBtn.textContent = '隐藏原版';
-        } else {
-            // 隐藏左侧面板 - 右侧占满全屏
-            console.log('[小红书优化器] 隐藏左侧面板');
-            
-            leftPane.style.display = 'none';
-            rightPane.style.width = '100%';
-            
-            toggleBtn.textContent = '显示原版';
-        }
-        
-        console.log('[小红书优化器] 左侧面板切换完成');
-    }
-
     /**
      * 注入样式和脚本到iframe，替换封面图片和隐藏logo
      */
     injectIframeMask(iframeDoc) {
-        // 1. 替换所有帖子封面图片为方框
+        // 只保留 logo 隐藏样式，不再替换封面图片
         const style = iframeDoc.createElement('style');
         style.id = 'xhs-iframe-mask-style';
         style.textContent = `
-            /* 封面图片替换为灰色方框 */
-            img, .note-cover, .cover, [class*="cover"], [class*="img"], [class*="image"] {
-                width: 142px !important;
-                height: 164px !important;
-                object-fit: cover !important;
-                background: #e0e0e0 !important;
-                border-radius: 8px !important;
-                box-shadow: none !important;
-                filter: none !important;
-                opacity: 1 !important;
-            }
-            img, .note-cover, .cover, [class*="cover"], [class*="img"], [class*="image"] {
-                content: '' !important;
-            }
-            img, .note-cover, .cover, [class*="cover"], [class*="img"], [class*="image"] {
-                -webkit-mask-image: none !important;
-                mask-image: none !important;
-            }
-            img[src], .note-cover img, .cover img, [class*="cover"] img, [class*="img"] img, [class*="image"] img {
-                visibility: hidden !important;
-            }
-            /* 用 ::after 画灰色方框 */
-            img::after, .note-cover::after, .cover::after, [class*="cover"]::after, [class*="img"]::after, [class*="image"]::after {
-                content: '';
-                display: block;
-                width: 142px;
-                height: 164px;
-                background: #e0e0e0;
-                border-radius: 8px;
-            }
-            /* 隐藏小红书logo */
             img[alt*="小红书"], [class*="logo"], [src*="logo"], [alt*="logo"], [data-v-][style*="logo"], [class*="xhs-logo"], [data-testid*="logo"], [aria-label*="logo"] {
                 display: none !important;
                 visibility: hidden !important;
@@ -757,26 +733,6 @@ class XiaohongshuLayoutOptimizer {
         if (!iframeDoc.getElementById('xhs-iframe-mask-style')) {
             iframeDoc.head.appendChild(style);
         }
-        // 2. 主动遍历图片节点，替换为灰色方框（防止部分图片未被样式覆盖）
-        const replaceImages = () => {
-            const imgs = iframeDoc.querySelectorAll('img');
-            imgs.forEach(img => {
-                img.src = '';
-                img.alt = '';
-                img.style.background = '#e0e0e0';
-                img.style.width = '142px';
-                img.style.height = '164px';
-                img.style.objectFit = 'cover';
-                img.style.borderRadius = '8px';
-                img.style.boxShadow = 'none';
-                img.style.filter = 'none';
-                img.style.opacity = '1';
-            });
-        };
-        replaceImages();
-        // 监听后续图片加载
-        const mo = new iframeDoc.defaultView.MutationObserver(() => replaceImages());
-        mo.observe(iframeDoc.body, { childList: true, subtree: true });
     }
 }
 
