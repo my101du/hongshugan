@@ -1,0 +1,49 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Package Extension",
+            "type": "shell",
+            "command": "echo",
+            "args": ["Extension is ready for development. Load it in Edge via edge://extensions/ with Developer Mode enabled."],
+            "group": "build",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared",
+                "showReuseMessage": true,
+                "clear": false
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Open Extension Management",
+            "type": "shell",
+            "command": "start",
+            "args": ["msedge", "edge://extensions/"],
+            "group": "test",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        },
+        {
+            "label": "Open Test Site",
+            "type": "shell",
+            "command": "start",
+            "args": ["msedge", "https://www.xiaohongshu.com"],
+            "group": "test",
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            },
+            "problemMatcher": []
+        }
+    ]
+}
