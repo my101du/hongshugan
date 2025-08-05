@@ -46,51 +46,44 @@ class XiaohongshuLayoutOptimizer {
         // 创建主容器
         const mainContainer = document.createElement('div');
         mainContainer.id = 'xhs-layout-optimizer';
-        mainContainer.style.cssText = `
-            position: fixed !important;
-            top: 0 !important;
-            left: 0 !important;
-            width: 100vw !important;
-            height: 100vh !important;
-            z-index: 10000 !important;
-            background: #f3f2f1 !important;
-            display: flex !important;
-            gap: 8px !important;
-            padding: 8px !important;
-            box-sizing: border-box !important;
-        `;
-        
-        // 左侧面板 (帖子列表)
+        mainContainer.style.cssText = [
+            'position: fixed !important;',
+            'top: 0 !important;',
+            'left: 0 !important;',
+            'width: 100vw !important;',
+            'height: 100vh !important;',
+            'z-index: 10000 !important;',
+            'background: #f3f2f1 !important;',
+            'display: flex !important;',
+            'gap: 8px !important;',
+            'padding: 8px !important;',
+            'box-sizing: border-box !important;'
+        ].join(' ');
+        // 左侧面板 (原版视图)
         const leftPane = document.createElement('div');
         leftPane.id = 'xhs-left-pane';
-        leftPane.style.cssText = `
-            width: 66.666% !important;
-            height: 100% !important;
-            background: white !important;
-            border-radius: 4px !important;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-            overflow: hidden !important;
-        `;
-        // 右侧面板 (原版视图)
+        leftPane.style.cssText = 'width: 40%; height: 100%; background: white; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden; position: relative;';
+        // 右侧面板 (帖子列表)
         const rightPane = document.createElement('div');
         rightPane.id = 'xhs-right-pane';
-        rightPane.style.cssText = `
-            width: 33.333% !important;
-            height: 100% !important;
-            background: white !important;
-            border-radius: 4px !important;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important;
-            overflow: hidden !important;
-            position: relative;
-        `;
+        rightPane.style.cssText = 'width: 60%; height: 100%; background: white; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); overflow: hidden;';
 
-        // 左侧内容 (帖子列表)
+        // 左侧内容 (原版视图)
         leftPane.innerHTML = `
+            <div style="height: 44px; background: #0078d4; color: white; display: flex; align-items: center; justify-content: flex-start; padding: 0 15px; font-weight: bold;">
+                <span>📄 原版</span>
+            </div>
+            <div id="xhs-original-content" style="height: calc(100% - 44px); overflow: auto; position: relative;">
+                <iframe src="${window.location.href}" style="width: 100%; height: 100%; border: none;"></iframe>
+            </div>
+        `;
+        // 右侧内容 (帖子列表)
+        rightPane.innerHTML = `
             <div style="height: 44px; background: #0078d4; color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-weight: bold;">
-                <span>📋 帖子列表 (${this.totalPostsCount})</span>
+                <span>� 帖子列表 (${this.totalPostsCount})</span>
                 <div>
-                    <button id="xhs-load-more-btn" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; margin-right: 5px;">加载更多</button>
-                    <button onclick="window.XHSLayoutOptimizer.refreshPostList()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer;">刷新</button>
+                    <button id="xhs-read-posts-btn" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer; margin-right: 5px;">读取帖子</button>
+                    <button id="xhs-load-more-btn" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer;">加载更多</button>
                 </div>
             </div>
             <div id="xhs-posts-list" style="height: calc(100% - 44px); overflow-y: auto; padding: 10px;">
@@ -100,62 +93,141 @@ class XiaohongshuLayoutOptimizer {
                 </div>
             </div>
         `;
-        // 右侧内容 (原版视图)
-        rightPane.innerHTML = `
-            <div style="height: 44px; background: #0078d4; color: white; display: flex; align-items: center; justify-content: space-between; padding: 0 15px; font-weight: bold;">
-                <span>📱 红薯干原版</span>
-                <button onclick="window.location.reload()" style="background: rgba(255,255,255,0.2); color: white; border: none; padding: 4px 8px; border-radius: 3px; cursor: pointer;">刷新</button>
-            </div>
-            <div id="xhs-original-content" style="height: calc(100% - 44px); overflow: auto;">
-                <iframe src="${window.location.href}" style="width: 100%; height: 100%; border: none;"></iframe>
-            </div>
-        `;
 
         // 添加到页面
         mainContainer.appendChild(leftPane);
         mainContainer.appendChild(rightPane);
         document.body.prepend(mainContainer);
-        
-        // 绑定按钮事件
-        this.bindEvents();
-        this.isInitialized = true;
         console.log('[红薯干] 布局创建完成');
+
+        // 绑定读取帖子按钮事件
+        setTimeout(() => {
+            const readPostsBtn = document.getElementById('xhs-read-posts-btn');
+            if (readPostsBtn) {
+                readPostsBtn.addEventListener('click', () => {
+                    console.log('[小红书优化器] 手动读取帖子');
+                    // 清理原有数据和列表
+                    this.loadedPostIds.clear();
+                    this.totalPostsCount = 0;
+                    this.postElementMap.clear();
+                    const container = document.getElementById('xhs-posts-list');
+                    if (container) {
+                        container.innerHTML =
+                            '<div class="xhs-loading" style="text-align: center; padding: 40px 20px; color: #666;">' +
+                                '<div style="font-size: 16px; margin-bottom: 10px;">正在加载帖子...</div>' +
+                                '<div style="font-size: 14px; color: #999;">请等待内容加载完成</div>' +
+                            '</div>';
+                    }
+                    // 直接从右侧iframe当前内容提取帖子
+                    const iframe = document.querySelector('#xhs-original-content iframe');
+                    if (!iframe) return;
+                    let iframeDoc;
+                    try {
+                        iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+                    } catch (error) {
+                        iframeDoc = null;
+                    }
+                    if (iframeDoc && iframeDoc.body) {
+                        this.findPostsInDocument(iframeDoc);
+                    } else {
+                        this.showNoPostsMessage('无法访问原始内容，可能存在跨域限制');
+                    }
+                });
+            }
+        }, 500);
+    }
+
+    /**
+     * 在原版iframe中搜索关键词，并更新帖子列表
+     */
+    searchPostsInIframe(keyword) {
+        const iframe = document.querySelector('#xhs-original-content iframe');
+        if (!iframe) return;
+        
+        let iframeDoc;
+        try {
+            iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+        } catch (error) {
+            iframeDoc = null;
+        }
+        
+        if (!iframeDoc || !iframeDoc.body) {
+            this.showNoPostsMessage('无法访问原始内容，可能存在跨域限制');
+            return;
+        }
+        
+        // 搜索所有帖子
+        const selectors = [
+            '.note-item', '.feed-note-item', '[data-note-id]', '.note-card', '.explore-note', 'article', '.feed-item', '.card-container', '[class*="feed"]', '[class*="note"]'
+        ];
+        let posts = [];
+        for (const selector of selectors) {
+            const elements = Array.from(iframeDoc.querySelectorAll(selector));
+            if (elements.length > 0) {
+                posts = posts.concat(elements);
+            }
+        }
+        
+        // 关键词过滤
+        const lowerKeyword = keyword.toLowerCase();
+        const filtered = posts.filter(post => {
+            const text = (post.textContent || '').toLowerCase();
+            return text.includes(lowerKeyword);
+        });
+        
+        if (filtered.length > 0) {
+            // 清空已加载数据，显示搜索结果
+            this.loadedPostIds.clear();
+            this.totalPostsCount = 0;
+            this.postElementMap.clear();
+            this.displayPosts(filtered);
+        } else {
+            this.showNoPostsMessage('未找到相关帖子');
+        }
     }
 
     injectStyles() {
         if (document.getElementById('xhs-styles')) return;
         const style = document.createElement('style');
         style.id = 'xhs-styles';
-        style.textContent = `
-            .xhs-post-item {
-                padding: 12px;
-                border-bottom: 1px solid #eee;
-                cursor: pointer;
-                transition: background-color 0.2s;
-            }
-            .xhs-post-item:hover {
-                background-color: #f9f9f9;
-            }
-            .xhs-post-item.selected {
-                background-color: #e5f1fb !important;
-                border-left: 3px solid #0078d4;
-            }
-            .xhs-post-title {
-                font-weight: bold;
-                margin-bottom: 5px;
-                font-size: 14px;
-                color: #333;
-            }
-            .xhs-post-meta {
-                color: #666;
-                font-size: 12px;
-            }
-        `;
+        style.textContent = [
+            '.xhs-post-item {',
+            '  padding: 12px;',
+            '  border-bottom: 1px solid #eee;',
+            '  cursor: pointer;',
+            '  transition: background-color 0.2s;',
+            '}',
+            '.xhs-post-item:hover {',
+            '  background-color: #f9f9f9;',
+            '}',
+            '.xhs-post-item.selected {',
+            '  background-color: #e5f1fb !important;',
+            '  border-left: 3px solid #0078d4;',
+            '}',
+            '.xhs-post-title {',
+            '  font-weight: bold;',
+            '  margin-bottom: 5px;',
+            '  font-size: 14px;',
+            '  color: #333;',
+            '}',
+            '.xhs-post-meta {',
+            '  color: #666;',
+            '  font-size: 12px;',
+            '}',
+        ].join('\n');
         document.head.appendChild(style);
     }
 
     bindEvents() {
-        // 只绑定加载更多和刷新按钮
+        // 绑定读取帖子和加载更多按钮
+        const readPostsBtn = document.getElementById('xhs-read-posts-btn');
+        if (readPostsBtn) {
+            readPostsBtn.addEventListener('click', () => {
+                console.log('[小红书优化器] 手动读取帖子');
+                this.extractPosts();
+            });
+        }
+        
         const loadMoreBtn = document.getElementById('xhs-load-more-btn');
         if (loadMoreBtn) {
             loadMoreBtn.addEventListener('click', () => {
@@ -167,32 +239,52 @@ class XiaohongshuLayoutOptimizer {
 
     startMonitoring() {
         console.log('[小红书优化器] 开始监控帖子');
-        // 只在左侧iframe区域有动作时才提取帖子
-        // 设置iframe加载完成后的DOM监控
+        // 设置iframe加载完成后的初始化，但不自动提取帖子
         const iframe = document.querySelector('#xhs-original-content iframe');
         if (!iframe) {
             console.log('[小红书优化器] 未找到iframe，无法监控');
             return;
         }
 
-        // 防抖函数，避免频繁触发提取
-        this._debounceTimer = null;
-        const debouncedExtract = () => {
-            clearTimeout(this._debounceTimer);
-            this._debounceTimer = setTimeout(() => {
-                console.log('[小红书优化器] 触发延迟提取');
-                this.extractPosts();
-            }, 800);
-        };
-
         // 处理iframe已加载的情况
         if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete') {
-            console.log('[小红书优化器] iframe已加载，直接设置监控');
-            this.setupObserver(iframe, debouncedExtract);
+            console.log('[小红书优化器] iframe已加载，准备就绪');
+            this.setupIframeOnly(iframe);
         } else {
             // 处理iframe尚未加载的情况
             console.log('[小红书优化器] 等待iframe加载完成');
-            iframe.addEventListener('load', () => this.setupObserver(iframe, debouncedExtract));
+            iframe.addEventListener('load', () => this.setupIframeOnly(iframe));
+        }
+    }
+
+    /**
+     * 仅设置iframe样式注入，不自动提取帖子
+     */
+    setupIframeOnly(iframe) {
+        console.log('[小红书优化器] 仅初始化iframe');
+        try {
+            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            if (!iframeDoc || !iframeDoc.body) {
+                console.log('[小红书优化器] 无法访问iframe内容');
+                return;
+            }
+            // 注入样式：隐藏logo
+            this.injectIframeMask(iframeDoc);
+            console.log('[小红书优化器] iframe初始化完成，等待手动读取帖子');
+
+            // 添加滚动监听，处理动态加载的内容
+            const debouncedHandler = this.debounce(() => {
+                console.log('[小红书优化器] Iframe scrolled, re-applying mask.');
+                this.injectIframeMask(iframeDoc);
+                // 移除这里的 updateOriginalHeader 调用，避免过于敏感的更新
+            }, 500);
+
+            const scrollTarget = iframe.contentWindow || iframeDoc.defaultView;
+            if (scrollTarget) {
+                scrollTarget.addEventListener('scroll', debouncedHandler, true);
+            }
+        } catch (error) {
+            console.log('[小红书优化器] 设置iframe时出错:', error.message);
         }
     }
 
@@ -232,19 +324,32 @@ class XiaohongshuLayoutOptimizer {
             return;
         }
 
-        try {
-            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+        let retryCount = 0;
+        const maxRetry = 10;
+        const tryExtract = () => {
+            let iframeDoc;
+            try {
+                iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+            } catch (error) {
+                iframeDoc = null;
+            }
             if (iframeDoc && iframeDoc.body) {
                 console.log('[小红书优化器] 成功访问iframe内容');
                 this.findPostsInDocument(iframeDoc);
+            } else if (retryCount < maxRetry) {
+                retryCount++;
+                console.log('[小红书优化器] iframe未就绪，重试第' + retryCount + '次...');
+                setTimeout(tryExtract, 500);
             } else {
-                console.log('[小红书优化器] 无法访问iframe内容 (CORS)');
-                this.showNoPostsMessage();
+                // 判断是加载还是跨域
+                if (!iframe.src || iframe.src === 'about:blank' || !iframe.contentWindow) {
+                    this.showNoPostsMessage('页面还在加载，请稍候重试');
+                } else {
+                    this.showNoPostsMessage('无法访问原始内容，可能存在跨域限制');
+                }
             }
-        } catch (error) {
-            console.log('[小红书优化器] iframe访问失败:', error.message);
-            this.showNoPostsMessage();
-        }
+        };
+        tryExtract();
     }
 
     findPostsInDocument(doc) {
@@ -271,7 +376,7 @@ class XiaohongshuLayoutOptimizer {
             if (elements.length > 0) {
                 posts = Array.from(elements);
                 usedSelector = selector;
-                console.log(`[小红书优化器] 使用选择器 "${selector}" 找到 ${posts.length} 个帖子`);
+                console.log('[小红书优化器] 使用选择器 "' + selector + '" 找到 ' + posts.length + ' 个帖子');
                 break;
             }
         }
@@ -290,7 +395,7 @@ class XiaohongshuLayoutOptimizer {
             }).slice(0, 30);
             
             usedSelector = '宽松搜索';
-            console.log(`[小红书优化器] 宽松搜索找到 ${posts.length} 个可能的帖子`);
+            console.log('[小红书优化器] 宽松搜索找到 ' + posts.length + ' 个可能的帖子');
         }
         
         if (posts.length > 0) {
@@ -302,28 +407,34 @@ class XiaohongshuLayoutOptimizer {
     }
 
     displayPosts(posts) {
-        console.log(`[小红书优化器] 处理 ${posts.length} 个帖子`);
-
+        console.log('[小红书优化器] 处理 ' + posts.length + ' 个帖子');
         const container = document.getElementById('xhs-posts-list');
         if (!container) return;
-
+        // 只在方法存在时绑定 this，防止 undefined 报错
+        const getPostUniqueKey = typeof this.getPostUniqueKey === 'function' ? this.getPostUniqueKey.bind(this) : (post => '');
+        const getPostTitle = typeof this.getPostTitle === 'function' ? this.getPostTitle.bind(this) : (post => '');
+        const getPostAuthor = typeof this.getPostAuthor === 'function' ? this.getPostAuthor.bind(this) : (post => '');
+        const getPostId = typeof this.getPostId === 'function' ? this.getPostId.bind(this) : (post => '');
         // 使用更稳定的唯一标识符进行去重
         const uniquePosts = [];
         const seenKeys = new Set();
-
         for (const post of posts) {
-            const uniqueKey = this.getPostUniqueKey(post);
+            // 修复 iframe 传递的 post 不是同一个对象导致 hash 只剩 1 的问题
+            let uniqueKey = getPostUniqueKey(post);
+            const simpleHash = typeof this.simpleHash === 'function' ? this.simpleHash.bind(this) : (str => str);
+            if (!uniqueKey || uniqueKey === 'content-0') {
+                const html = post.outerHTML || '';
+                uniqueKey = 'html-' + simpleHash(html);
+            }
             if (!seenKeys.has(uniqueKey)) {
                 seenKeys.add(uniqueKey);
                 uniquePosts.push(post);
             }
         }
 
-        console.log(`[小红书优化器] 去重后帖子数量: ${uniquePosts.length}`);
-
         // 存储帖子key和元素的映射
         for (const post of uniquePosts) {
-            const uniqueKey = this.getPostUniqueKey(post);
+            const uniqueKey = getPostUniqueKey(post);
             if (!this.postElementMap.has(uniqueKey)) {
                 this.postElementMap.set(uniqueKey, {
                     element: post,
@@ -341,251 +452,145 @@ class XiaohongshuLayoutOptimizer {
 
         // 过滤新帖子 - 使用唯一标识符和DOM对比
         const newPosts = uniquePosts.filter(post => {
-            const uniqueKey = this.getPostUniqueKey(post);
+            const uniqueKey = getPostUniqueKey(post);
             return !this.loadedPostIds.has(uniqueKey) && !existingKeys.has(uniqueKey);
         });
 
+        if (newPosts.length > 0) {
+            const loadingElement = container.querySelector('.xhs-loading');
+            if (loadingElement) {
+                loadingElement.remove();
+            }
+        }
+
         // 1. 打印 newPosts 详细信息
         console.log('[小红书优化器] newPosts:', newPosts.map(p => ({
-            uniqueKey: this.getPostUniqueKey(p),
-            title: this.getPostTitle(p),
-            author: this.getPostAuthor(p),
-            text: (p.textContent || '').trim().substring(0, 40)
+            uniqueKey: getPostUniqueKey(p),
+            // ...existing code...
         })));
 
-        console.log(`[小红书优化器] 新帖子数量: ${newPosts.length}`);
-
-        if (newPosts.length === 0) {
-            if (this.totalPostsCount === 0) {
-                this.showNoPostsMessage();
-            }
-            return;
-        }
-
-        // 3. 首次插入时清除 loading 区域
-        if (container.querySelector('.xhs-loading')) {
-            container.innerHTML = '';
-        }
-
         // 2. 只插入真正新加载的数据
+        let newCount = 0;
         newPosts.forEach(post => {
-            const uniqueKey = this.getPostUniqueKey(post);
-            const title = this.getPostTitle(post);
-            const author = this.getPostAuthor(post);
+            const uniqueKey = getPostUniqueKey(post);
+            // 修复：直接从 DOM 元素提取标题和作者
+            let title = '';
+            let author = '';
+            if (post.querySelector('.title, .note-title, .card-title, .feed-title')) {
+                title = post.querySelector('.title, .note-title, .card-title, .feed-title').textContent.trim();
+            } else if (post.getAttribute('title')) {
+                title = post.getAttribute('title').trim();
+            } else if (post.querySelector('h1, h2, h3')) {
+                title = post.querySelector('h1, h2, h3').textContent.trim();
+            } else {
+                title = (post.textContent || '').trim().substring(0, 40);
+            }
+            if (!title) title = '无标题';
+
+            if (post.querySelector('.author, .note-author, .card-author, .feed-author')) {
+                author = post.querySelector('.author, .note-author, .card-author, .feed-author').textContent.trim();
+            } else if (post.getAttribute('data-author')) {
+                author = post.getAttribute('data-author').trim();
+            } else if (post.querySelector('.nickname, .user-name, .user-nickname')) {
+                author = post.querySelector('.nickname, .user-name, .user-nickname').textContent.trim();
+            } else {
+                author = '匿名用户';
+            }
+            if (!author) author = '匿名用户';
 
             this.loadedPostIds.add(uniqueKey);
             this.totalPostsCount++;
+            newCount++;
 
             const postItem = document.createElement('div');
             postItem.className = 'xhs-post-item';
             postItem.dataset.uniqueKey = uniqueKey;
-            postItem.dataset.postId = this.getPostId(post); // 保留原始ID用于兼容
-            postItem.innerHTML = `
-                <div class="xhs-post-title">${title}</div>
-                <div class="xhs-post-meta">作者: ${author} | Key: ${uniqueKey.substring(0, 20)}...</div>
-            `;
+            postItem.dataset.postId = getPostId(post);
+            postItem.innerHTML =
+                '<div class="xhs-post-title">' + (title || '无标题') + '</div>' +
+                '<div class="xhs-post-meta">作者: ' + (author || '匿名用户') + ' | Key: ' + uniqueKey.substring(0, 20) + '...</div>';
 
-            // 绑定点击事件
             postItem.addEventListener('click', () => {
-                // 清除其他选中状态
                 container.querySelectorAll('.xhs-post-item').forEach(item => {
                     item.classList.remove('selected');
                 });
-                // 添加选中状态
                 postItem.classList.add('selected');
-
-                console.log(`[小红书优化器] 点击帖子: ${title}`);
-                this.clickOriginalPost(uniqueKey); // 传递key而不是post对象
+                console.log('[小红书优化器] 点击帖子: ' + title);
+                this.clickOriginalPost(uniqueKey);
             });
 
             container.appendChild(postItem);
-
-            console.log(`[小红书优化器] 添加帖子: "${title.substring(0, 30)}..." (Key: ${uniqueKey.substring(0, 20)})`);
+            console.log('[小红书优化器] 添加帖子: "' + title.substring(0, 30) + '..." (Key: ' + uniqueKey.substring(0, 20) + ')');
         });
 
         // 4. 优化右侧列表样式，始终显示滚动条
         container.style.overflowY = 'auto';
         container.style.maxHeight = 'calc(100vh - 60px)';
 
-        // 更新标题计数
-        this.updateHeader();
-
-        console.log(`[小红书优化器] 显示完成，总计 ${this.totalPostsCount} 个帖子`);
-    }
-
-    getPostId(post) {
-        // 尝试获取真实ID
-        const realId = post.getAttribute('data-note-id') || post.getAttribute('data-id');
-        if (realId) return realId;
-        
-        // 尝试查找嵌套的元素带有ID
-        const nestedId = post.querySelector('[data-note-id]')?.getAttribute('data-note-id') || 
-                         post.querySelector('[data-id]')?.getAttribute('data-id');
-        if (nestedId) return nestedId;
-        
-        // 使用简单但唯一的ID生成方法
-        const text = post.textContent?.trim().substring(0, 50) || '';
-        const timestamp = new Date().getTime();
-        const random = Math.floor(Math.random() * 10000);
-        return `post-${timestamp}-${random}`;
-    }
-
-    /**
-     * 获取帖子的稳定唯一标识符
-     * 基于标题+作者组合，避免时间戳导致的重复
-     */
-    getPostUniqueKey(post) {
-        // 首先尝试获取真实的data-note-id
-        const realId = post.getAttribute('data-note-id') || post.getAttribute('data-id');
-        if (realId) return `real-${realId}`;
-        
-        // 尝试查找嵌套的元素带有ID
-        const nestedId = post.querySelector('[data-note-id]')?.getAttribute('data-note-id') || 
-                         post.querySelector('[data-id]')?.getAttribute('data-id');
-        if (nestedId) return `nested-${nestedId}`;
-        
-        // 使用标题+作者+文本前缀作为稳定标识符
-        const title = this.getPostTitle(post).trim();
-        const author = this.getPostAuthor(post).trim();
-        const textPrefix = (post.textContent?.trim() || '').substring(0, 100);
-        
-        // 创建稳定的hash-like标识符
-        const combined = `${title}|${author}|${textPrefix}`;
-        const hash = this.simpleHash(combined);
-        
-        return `content-${hash}`;
-    }
-
-    /**
-     * 简单的字符串hash函数，用于生成稳定的标识符
-     */
-    simpleHash(str) {
-        let hash = 0;
-        if (str.length === 0) return hash.toString();
-        
-        for (let i = 0; i < str.length; i++) {
-            const char = str.charCodeAt(i);
-            hash = ((hash << 5) - hash) + char;
-            hash = hash & hash; // 转换为32位整数
-        }
-        
-        return Math.abs(hash).toString(36); // 转换为36进制字符串
-    }
-
-    getPostTitle(post) {
-        // 尝试多种方式获取标题
-        const selectors = ['.title', '.note-title', 'h1', 'h2', 'h3', '[class*="title"]'];
-        
-        for (const selector of selectors) {
-            const element = post.querySelector(selector);
-            if (element && element.textContent.trim()) {
-                return element.textContent.trim().substring(0, 50);
-            }
-        }
-        
-        // 使用文本内容的第一行
-        const text = post.textContent?.trim() || '';
-        if (text) {
-            const firstLine = text.split('\n')[0].trim();
-            return firstLine.substring(0, 50) || '无标题';
-        }
-        
-        return '无标题';
-    }
-
-    getPostAuthor(post) {
-        const selectors = ['.author', '.user-name', '.nickname', '[class*="author"]', '[class*="user"]'];
-        
-        for (const selector of selectors) {
-            const element = post.querySelector(selector);
-            if (element && element.textContent.trim()) {
-                return element.textContent.trim().substring(0, 20);
-            }
-        }
-        
-        return '匿名用户';
-    }
-
-    async clickOriginalPost(postKey) {
-        console.log('[小红书优化器] 尝试点击原始帖子, Key:', postKey);
-        const overlay = document.getElementById('xhs-iframe-overlay');
-        if (overlay) overlay.style.display = 'none';
+        // 更新标题计数（右侧和左侧）
+        this.updateListHeader();
+        // 修复封面图替换矩形丢失问题：每次显示帖子后重新注入 iframe mask
         try {
             const iframe = document.querySelector('#xhs-original-content iframe');
-            if (!iframe) return;
-            const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
-            if (!iframeDoc) return;
-            // 关闭弹窗
-            const closeSelectors = [
-                '.close', '.modal-close', '.dialog-close', '[aria-label="关闭"]', '[class*="close"]', '[data-testid*="close"]', '[data-v-][style*="close"]'
-            ];
-            let popupWasClosed = false;
-            iframeDoc.querySelectorAll(closeSelectors.join(', ')).forEach(btn => {
-                if (btn.offsetParent !== null) {
-                    btn.click();
-                    popupWasClosed = true;
+            if (iframe) {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+                if (iframeDoc && iframeDoc.body) {
+                    this.injectIframeMask(iframeDoc);
                 }
-            });
-            if (popupWasClosed) {
-                await this.sleep(200);
             }
-            // 获取帖子定位信息
-            let postInfo = this.postElementMap.get(postKey);
-            let targetPost = postInfo?.element;
-            let offsetTop = postInfo?.offsetTop;
-            let found = false;
-            let retry = 0;
-            // 尝试最多5次定位
-            while (retry < 5) {
-                if (targetPost && iframeDoc.body.contains(targetPost)) {
-                    found = true;
-                    break;
-                }
-                // 如果找不到，尝试通过唯一标识重新查找
-                targetPost = null;
-                const candidates = Array.from(iframeDoc.querySelectorAll('article, .note-item, .feed-note-item, .note-card, .explore-note, .feed-item, .card-container'));
-                for (const p of candidates) {
-                    const key = this.getPostUniqueKey(p);
-                    if (key === postKey) {
-                        targetPost = p;
-                        // 更新 element 引用
-                        this.postElementMap.set(postKey, { element: p, offsetTop: p.offsetTop });
-                        offsetTop = p.offsetTop;
-                        found = true;
-                        break;
-                    }
-                }
-                if (found) break;
-                // 如果还是找不到，尝试滚动到 offsetTop
-                if (typeof offsetTop === 'number') {
-                    iframeDoc.documentElement.scrollTop = offsetTop;
-                    iframeDoc.body.scrollTop = offsetTop;
-                    await this.sleep(600);
-                } else {
-                    // fallback: 滚动到顶部
-                    iframeDoc.documentElement.scrollTop = 0;
-                    iframeDoc.body.scrollTop = 0;
-                    await this.sleep(600);
-                }
-                retry++;
-            }
-            if (targetPost && iframeDoc.body.contains(targetPost)) {
-                targetPost.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                await this.sleep(400);
-                const clickTarget =
-                    targetPost.querySelector('[class*="cover"]') ||
-                    targetPost.querySelector('a[href]') ||
-                    targetPost.querySelector('img') ||
-                    targetPost;
-                const evt = new MouseEvent('click', { bubbles: true, cancelable: true, view: iframe.contentWindow });
-                clickTarget.dispatchEvent(evt);
-                console.log('[小红书优化器] 在iframe中合成点击:', clickTarget.tagName, clickTarget.className);
-            } else {
-                console.log('[小红书优化器] 依然无法定位目标帖子，请尝试手动滚动右侧原版区域到对应页后再点击。');
-            }
-        } catch (error) {
-            console.log('[小红书优化器] 点击失败:', error.message);
+        } catch (e) {}
+
+        console.log('[小红书优化器] 显示完成，总计 ' + this.totalPostsCount + ' 个帖子');
+    }
+
+    updateListHeader() {
+        // 右侧帖子列表计数
+        const rightHeader = document.querySelector('#xhs-right-pane > div > span');
+        if (rightHeader) {
+            rightHeader.textContent = '📋 帖子列表 (' + this.totalPostsCount + ')';
         }
+    }
+
+    updateOriginalHeader() {
+        // 左侧原版计数，改为统计当前 iframe 区域内帖子数
+        const leftHeader = document.querySelector('#xhs-left-pane > div > span');
+        if (!leftHeader) {
+            console.log('[小红书优化器] 找不到左侧标题元素');
+            return;
+        }
+        
+        const count = this.getIframePostCount();
+        leftHeader.textContent = '📄 原版 (' + count + ')';
+        console.log('[小红书优化器] 左侧标题已更新为:', leftHeader.textContent);
+    }
+
+    getIframePostCount() {
+        let count = 0;
+        try {
+            const iframe = document.querySelector('#xhs-original-content iframe');
+            if (iframe) {
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
+                if (iframeDoc && iframeDoc.body) {
+                    // 使用与 findPostsInDocument 相同的选择器
+                    const selectors = [
+                        '.note-item', '.feed-note-item', '[data-note-id]', 
+                        '.note-card', '.explore-note', 'article', 
+                        '.feed-item', '.card-container'
+                    ];
+                    const postElements = iframeDoc.querySelectorAll(selectors.join(', '));
+                    count = postElements.length;
+                    console.log('[小红书优化器] 左侧原版区域统计到', count, '个帖子');
+                } else {
+                    console.log('[小红书优化器] 无法访问iframe文档');
+                }
+            } else {
+                console.log('[小红书优化器] 找不到iframe元素');
+            }
+        } catch (e) { 
+            console.error('[小红书优化器] 统计左侧帖子数出错:', e);
+            count = 0;
+        }
+        return count;
     }
 
     async loadMorePosts() {
@@ -594,30 +599,45 @@ class XiaohongshuLayoutOptimizer {
             btn.textContent = '加载中...';
             btn.disabled = true;
         }
-        
         console.log('[小红书优化器] 开始加载更多帖子');
+        
+        // 记录加载前的帖子数量
+        const beforeCount = this.getIframePostCount();
+        console.log('[小红书优化器] 加载前左侧帖子数:', beforeCount);
         
         try {
             const iframe = document.querySelector('#xhs-original-content iframe');
             if (iframe) {
                 const iframeDoc = iframe.contentDocument || iframe.contentWindow?.document;
                 if (iframeDoc) {
-                    // 滚动到底部
+                    // 多次滚动到底部，触发懒加载
                     const scrollElement = iframeDoc.documentElement || iframeDoc.body;
-                    scrollElement.scrollTop = scrollElement.scrollHeight;
+                    for (let i = 0; i < 3; i++) {
+                        scrollElement.scrollTop = scrollElement.scrollHeight;
+                        await this.sleep(800);
+                    }
                     
-                    // 等待内容加载
-                    await this.sleep(2000);
+                    // 等待新内容渲染完成
+                    await this.sleep(1500);
                     
-                    // 重新提取帖子
+                    // 检查是否有新内容加载
+                    const afterCount = this.getIframePostCount();
+                    console.log('[小红书优化器] 加载后左侧帖子数:', afterCount);
+                    
+                    if (afterCount > beforeCount) {
+                        console.log('[小红书优化器] 检测到新内容，更新左侧计数');
+                        this.updateOriginalHeader();
+                    } else {
+                        console.log('[小红书优化器] 未检测到新内容');
+                    }
+                    
+                    // 重新提取帖子（会自动累加计数）
                     this.extractPosts();
                 }
             }
         } catch (error) {
             console.log('[小红书优化器] 加载更多失败:', error.message);
         }
-        
-        // 恢复按钮
         if (btn) {
             setTimeout(() => {
                 btn.textContent = '加载更多';
@@ -637,11 +657,10 @@ class XiaohongshuLayoutOptimizer {
         // 清空容器
         const container = document.getElementById('xhs-posts-list');
         if (container) {
-            container.innerHTML = `
-                <div style="text-align: center; padding: 40px 20px; color: #666;">
-                    <div style="font-size: 16px; margin-bottom: 10px;">正在重新加载...</div>
-                </div>
-            `;
+            container.innerHTML = 
+            '<div style="text-align: center; padding: 40px 20px; color: #666;">' +
+                '<div style="font-size: 16px; margin-bottom: 10px;">正在重新加载...</div>' +
+            '</div>';
         }
         
         // 重新提取
@@ -653,31 +672,28 @@ class XiaohongshuLayoutOptimizer {
     showNoPostsMessage() {
         const container = document.getElementById('xhs-posts-list');
         if (!container) return;
-        
-        container.innerHTML = `
-            <div style="text-align: center; padding: 40px 20px; color: #666;">
-                <div style="font-size: 16px; margin-bottom: 10px;">未找到帖子</div>
-                <div style="font-size: 14px; color: #999; margin-bottom: 15px;">可能是页面还在加载或存在跨域限制</div>
-                <button onclick="window.XHSLayoutOptimizer.refreshPostList()" style="
-                    background: #0078d4; 
-                    color: white; 
-                    border: none; 
-                    padding: 8px 15px; 
-                    border-radius: 3px; 
-                    cursor: pointer;
-                ">重试</button>
-            </div>
-        `;
-    }
-
-    updateHeader() {
-        const header = document.querySelector('#xhs-right-pane div');
-        if (header) {
-            const span = header.querySelector('span');
-            if (span) {
-                span.textContent = `📋 帖子列表 (${this.totalPostsCount})`;
-            }
+        let msg = arguments[0] || '未找到帖子';
+        let subMsg = '';
+        if (msg === '页面还在加载，请稍候重试') {
+            subMsg = '<div style="font-size: 14px; color: #999; margin-bottom: 15px;">页面还在加载，请稍候重试</div>';
+        } else if (msg === '无法访问原始内容，可能存在跨域限制') {
+            subMsg = '<div style="font-size: 14px; color: #999; margin-bottom: 15px;">无法访问原始内容，可能存在跨域限制</div>';
+        } else {
+            subMsg = '<div style="font-size: 14px; color: #999; margin-bottom: 15px;">可能是页面还在加载或存在跨域限制</div>';
         }
+        container.innerHTML = 
+            '<div style="text-align: center; padding: 40px 20px; color: #666;">' +
+                '<div style="font-size: 16px; margin-bottom: 10px;">' + msg + '</div>' +
+                subMsg +
+                '<button onclick="window.XHSLayoutOptimizer.refreshPostList()" style="' +
+                    'background: #0078d4; ' +
+                    'color: white; ' +
+                    'border: none; ' +
+                    'padding: 8px 15px; ' +
+                    'border-radius: 3px; ' +
+                    'cursor: pointer;' +
+                '">重试</button>' +
+            '</div>';
     }
 
     debugCurrentState() {
@@ -716,27 +732,55 @@ class XiaohongshuLayoutOptimizer {
         return new Promise(resolve => setTimeout(resolve, ms));
     }
 
+    debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+
     /**
      * 注入样式和脚本到iframe，替换封面图片和隐藏logo
      */
     injectIframeMask(iframeDoc) {
-        // 只保留 logo 隐藏样式，不再替换封面图片
-        const style = iframeDoc.createElement('style');
-        style.id = 'xhs-iframe-mask-style';
-        style.textContent = `
-            img[alt*="小红书"], [class*="logo"], [src*="logo"], [alt*="logo"], [data-v-][style*="logo"], [class*="xhs-logo"], [data-testid*="logo"], [aria-label*="logo"] {
-                display: none !important;
-                visibility: hidden !important;
-                opacity: 0 !important;
-            }
-        `;
-        if (!iframeDoc.getElementById('xhs-iframe-mask-style')) {
+        const styleId = 'xhs-iframe-mask-style';
+        let style = iframeDoc.getElementById(styleId);
+        if (!style) {
+            style = iframeDoc.createElement('style');
+            style.id = styleId;
             iframeDoc.head.appendChild(style);
         }
+
+        // 纯 CSS 方案替换 JS DOM 操作，更稳定高效
+        style.textContent = [
+            // 隐藏 logo
+            'img[alt*="小红书"], [class*="logo"], [src*="logo"], [alt*="logo"], [data-v-][style*="logo"], [class*="xhs-logo"], [data-testid*="logo"], [aria-label*="logo"] {',
+            '  display: none !important;',
+            '  visibility: hidden !important;',
+            '  opacity: 0 !important;',
+            '}',
+            // 定位到图片的外层容器，并将其变为灰色背景
+            '.note-item .cover, .feed-note-item .cover, .note-card .cover, .explore-note .cover,',
+            '.note-item .img-container, .feed-note-item .img-container, .note-card .img-container, .explore-note .img-container {',
+            '  background: #e0e0e0 !important;',
+            '  border-radius: 8px !important;',
+            '}',
+            // 隐藏容器内的真实图片
+            '.note-item .cover img, .feed-note-item .cover img, .note-card .cover img, .explore-note .cover img,',
+            '.note-item .img-container img, .feed-note-item .img-container img, .note-card .img-container img, .explore-note .img-container img {',
+            '  visibility: hidden !important;',
+            '  opacity: 0 !important;',
+            '}'
+        ].join('\n');
     }
 }
 
-// 立即初始化
+// 立即初始化（放在类外部）
 console.log('[小红书优化器] 开始启动...');
 const optimizer = new XiaohongshuLayoutOptimizer();
 console.log('[小红书优化器] 启动完成');
